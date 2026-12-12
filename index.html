@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#2563EB">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="音声TODOメモ">
+  <title>音声TODOメモ</title>
+  <style>
+    :root {
+      --primary: #2563EB;
+      --primary-dark: #1D4ED8;
+      --primary-light: #EFF6FF;
+      --accent: #EF4444;
+      --accent-active: #DC2626;
+      --bg: #F8FAFC;
+      --card-bg: #FFFFFF;
+      --text: #1E293B;
+      --text-muted: #64748B;
+      --border: #E2E8F0;
+      --success: #10B981;
+      --radius: 16px;
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+      --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: env(safe-area-inset-bottom, 20px);
+    }
+
+    /* ヘッダー */
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 16px 16px;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .app-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .refresh-btn {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: white;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+    .refresh-btn:active {
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    /* 日付ナビゲーション */
+    .date-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 6px 10px;
+    }
+
+    .date-nav button {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 1.1rem;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .date-display {
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .today-tag {
+      background: white;
+      color: var(--primary);
+      font-size: 0.75rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      margin-left: 6px;
+      font-weight: bold;
+    }
+
+    /* メインコンテナ */
+    main {
+      flex: 1;
+      padding: 16px;
+      max-width: 600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* 音声録音カード */
+    .voice-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 24px 16px;
+      box-shadow: var(--shadow);
+      text-align: center;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .record-btn-wrapper {
+      position: relative;
+      display: inline-block;
+      margin-bottom: 14px;
+    }
+
+    .mic-button {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #EF4444, #DC2626);
+      border: none;
+      color: white;
+      font-size: 2.3rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
+      transition: all 0.2s ease;
+      outline: none;
+    }
+
+    .mic-button:active {
+      transform: scale(0.94);
+    }
+
+    .mic-button.recording {
+      background: linear-gradient(135deg, #DC2626, #991B1B);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+      }
+      70% {
+        box-shadow: 0 0 0 20px rgba(239, 68, 68, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+      }
+    }
+
+    .voice-status-text {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .voice-subtext {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* 手入力エリア */
+    .manual-input-box {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .manual-input-box input {
+      flex: 1;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+      background: #F8FAFC;
+    }
+    .manual-input-box input:focus {
+      border-color: var(--primary);
+      background: white;
+    }
+
+    .manual-input-box button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 0 18px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .manual-input-box button:active {
+      background: var(--primary-dark);
+    }
+
+    /* TODOリストヘッダー */
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding: 0 4px;
+    }
+
+    .list-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .item-count-badge {
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    /* TODOリスト一覧 */
+    .todo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .todo-item {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 14px 14px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      transition: all 0.2s ease;
+    }
+
+    .todo-item.done {
+      background: #F1F5F9;
+      border-color: #E2E8F0;
+      opacity: 0.75;
+    }
+
+    .todo-checkbox {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 2px solid #CBD5E1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      margin-top: 2px;
+      flex-shrink: 0;
+      background: white;
+      font-weight: bold;
+      transition: all 0.15s;
+    }
+
+    .todo-item.done .todo-checkbox {
+      background: var(--success);
+      border-color: var(--success);
+      color: white;
+    }
+
+    .todo-content-col {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .todo-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .time-badge {
+      background: #EEF2F6;
+      color: #334155;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .todo-text {
+      font-size: 1rem;
+      line-height: 1.5;
+      color: var(--text);
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .todo-item.done .todo-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .todo-delete-btn {
+      background: none;
+      border: none;
+      color: #94A3B8;
+      font-size: 1.2rem;
+      padding: 4px;
+      cursor: pointer;
+      align-self: center;
+    }
+    .todo-delete-btn:active {
+      color: var(--accent);
+    }
+
+    /* 空状態 */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      border: 1px dashed var(--border);
+    }
+
+    .empty-icon {
+      font-size: 2.5rem;
+      margin-bottom: 8px;
+    }
+
+    /* 通知トースト */
+    .toast {
+      position: fixed;
+      bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: rgba(15, 23, 42, 0.95);
+      color: white;
+      padding: 10px 22px;
+      border-radius: 30px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      transition: transform 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+      z-index: 1000;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-title-row">
+      <div class="app-title">
+        <span>🎙️</span> 音声TODOメモ
+      </div>
+      <button class="refresh-btn" id="refreshBtn" title="再読み込み">🔄</button>
+    </div>
+    <div class="date-nav">
+      <button id="prevDayBtn">◀</button>
+      <div class="date-display" id="dateDisplay">
+        <span id="dateText">----年--月--日</span>
+        <span class="today-tag" id="todayTag" style="display:none;">今日</span>
+      </div>
+      <button id="nextDayBtn">▶</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 音声入力エリア -->
+    <div class="voice-card">
+      <div class="record-btn-wrapper">
+        <button class="mic-button" id="micBtn" title="マイクで話す">
+          🎙️
+        </button>
+      </div>
+      <div class="voice-status-text" id="voiceStatus">タップして音声入力</div>
+      <div class="voice-subtext" id="voiceSubtext">話した内容が何時何分付きでメモされます</div>
+
+      <!-- 手入力ボックス -->
+      <div class="manual-input-box">
+        <input type="text" id="manualInput" placeholder="文字で手入力も可能です..." autocomplete="off">
+        <button id="manualAddBtn">追加</button>
+      </div>
+    </div>
+
+    <!-- TODO一覧エリア -->
+    <div class="list-header">
+      <div class="list-title">
+        <span>📝 本日のメモ・TODO</span>
+      </div>
+      <div class="item-count-badge" id="itemCountBadge">0件</div>
+    </div>
+
+    <div class="todo-list" id="todoList">
+      <div class="empty-state">
+        <div class="empty-icon">☕</div>
+        <div>メモはまだありません</div>
+        <div style="font-size: 0.8rem; margin-top: 4px;">上のマイクボタンを押して話しかけてみましょう</div>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast">保存しました</div>
+
+  <script>
+    // GAS バックエンドのエンドポイントURL
+    const GAS_ENDPOINT = "https://script.google.com/macros/s/AKfycbygfOpcsTEw4kf-O1AbfyPXKEyFspfcLJzPD42i3RtuiVxsZWApZKnAV-5qyUI1Nam6/exec";
+
+    // 状態管理
+    let currentDate = new Date();
+    let currentMemos = [];
+    let isRecording = false;
+    let recognition = null;
+
+    // 要素取得
+    const dateText = document.getElementById('dateText');
+    const todayTag = document.getElementById('todayTag');
+    const prevDayBtn = document.getElementById('prevDayBtn');
+    const nextDayBtn = document.getElementById('nextDayBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const micBtn = document.getElementById('micBtn');
+    const voiceStatus = document.getElementById('voiceStatus');
+    const voiceSubtext = document.getElementById('voiceSubtext');
+    const manualInput = document.getElementById('manualInput');
+    const manualAddBtn = document.getElementById('manualAddBtn');
+    const todoList = document.getElementById('todoList');
+    const itemCountBadge = document.getElementById('itemCountBadge');
+    const toast = document.getElementById('toast');
+
+    // ローカルストレージキー
+    function getStorageKey(dateStr) {
+      return 'voice_memos_' + dateStr;
+    }
+
+    // 日付フォーマット関数
+    function formatDateYMD(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDateDisplay(d) {
+      const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+      const m = d.getMonth() + 1;
+      const day = d.getDate();
+      const w = weekdays[d.getDay()];
+      return `${m}月${day}日 (${w})`;
+    }
+
+    function getCurrentTimeStr() {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2, '0');
+      const m = String(now.getMinutes()).padStart(2, '0');
+      return `${h}:${m}`;
+    }
+
+    function isToday(d) {
+      const today = new Date();
+      return d.getFullYear() === today.getFullYear() &&
+             d.getMonth() === today.getMonth() &&
+             d.getDate() === today.getDate();
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2200);
+    }
+
+    function updateDateHeader() {
+      dateText.textContent = formatDateDisplay(currentDate);
+      todayTag.style.display = isToday(currentDate) ? 'inline-block' : 'none';
+    }
+
+    function renderMemos() {
+      itemCountBadge.textContent = `${currentMemos.length}件`;
+
+      if (currentMemos.length === 0) {
+        todoList.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">☕</div>
+            <div>メモはまだありません</div>
+            <div style="font-size: 0.8rem; margin-top: 4px;">上のマイクボタンを押して話しかけてみましょう</div>
+          </div>
+        `;
+        return;
+      }
+
+      // 時系列ソート (時刻昇順)
+      const sorted = [...currentMemos].sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+      todoList.innerHTML = '';
+      sorted.forEach(item => {
+        const itemEl = document.createElement('div');
+        itemEl.className = `todo-item ${item.isDone ? 'done' : ''}`;
+        itemEl.id = `item-${item.id}`;
+
+        itemEl.innerHTML = `
+          <div class="todo-checkbox" onclick="toggleStatus('${item.id}', ${!item.isDone})">
+            ${item.isDone ? '✓' : ''}
+          </div>
+          <div class="todo-content-col" onclick="toggleStatus('${item.id}', ${!item.isDone})">
+            <div class="todo-meta">
+              <span class="time-badge">${item.time || '--:--'}</span>
+            </div>
+            <div class="todo-text">${escapeHtml(item.content)}</div>
+          </div>
+          <button class="todo-delete-btn" onclick="deleteItem('${item.id}', event)">🗑️</button>
+        `;
+
+        todoList.appendChild(itemEl);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // ローカルストレージ保存
+    function saveToLocal() {
+      const dateStr = formatDateYMD(currentDate);
+      localStorage.setItem(getStorageKey(dateStr), JSON.stringify(currentMemos));
+    }
+
+    // メモデータ取得
+    function loadMemos() {
+      const dateStr = formatDateYMD(currentDate);
+      const saved = localStorage.getItem(getStorageKey(dateStr));
+      if (saved) {
+        try {
+          currentMemos = JSON.parse(saved);
+        } catch (e) {
+          currentMemos = [];
+        }
+      } else {
+        currentMemos = [];
+      }
+      renderMemos();
+    }
+
+    // メモ追加 (音声・手入力共通)
+    function submitMemo(content) {
+      if (!content || !content.trim()) return;
+
+      const timeStr = getCurrentTimeStr();
+      const dateStr = formatDateYMD(currentDate);
+      const memoId = 'memo_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+
+      const newMemo = {
+        id: memoId,
+        date: dateStr,
+        time: timeStr,
+        content: content.trim(),
+        isDone: false,
+        createdAt: `${dateStr} ${timeStr}:00`
+      };
+
+      currentMemos.push(newMemo);
+      saveToLocal();
+      renderMemos();
+      showToast(`「${timeStr}」メモを追加しました`);
+
+      // GASへ送信 (クラウド連携)
+      try {
+        fetch(GAS_ENDPOINT, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify({
+            action: 'add',
+            date: dateStr,
+            time: timeStr,
+            content: content.trim(),
+            isDone: false
+          })
+        }).catch(err => console.warn('GAS送信エラー:', err));
+      } catch (err) {
+        console.warn('通信エラー:', err);
+      }
+    }
+
+    // ステータス切り替え
+    function toggleStatus(id, newStatus) {
+      const memo = currentMemos.find(m => m.id === id);
+      if (memo) {
+        memo.isDone = newStatus;
+        saveToLocal();
+        renderMemos();
+      }
+
+      try {
+        fetch(GAS_ENDPOINT, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify({
+            action: 'toggle',
+            id: id,
+            isDone: newStatus
+          })
+        }).catch(err => console.warn(err));
+      } catch (err) {}
+    }
+
+    // メモ削除
+    function deleteItem(id, event) {
+      if (event) event.stopPropagation();
+      if (!confirm('このメモを削除しますか？')) return;
+
+      currentMemos = currentMemos.filter(m => m.id !== id);
+      saveToLocal();
+      renderMemos();
+      showToast('削除しました');
+
+      try {
+        fetch(GAS_ENDPOINT, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify({
+            action: 'delete',
+            id: id
+          })
+        }).catch(err => console.warn(err));
+      } catch (err) {}
+    }
+
+    // 音声認識のセットアップ
+    function initSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        voiceStatus.textContent = '音声認識非対応ブラウザです';
+        voiceSubtext.textContent = '文字で手入力をご利用ください';
+        micBtn.style.opacity = '0.5';
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.lang = 'ja-JP';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        isRecording = true;
+        micBtn.classList.add('recording');
+        voiceStatus.textContent = '🎙️ お話しください...';
+        voiceSubtext.textContent = '話し終わると自動で追加されます（タップで停止）';
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        if (transcript) {
+          submitMemo(transcript);
+        }
+      };
+
+      recognition.onerror = (event) => {
+        console.warn('Speech recognition error:', event.error);
+        stopRecording();
+        if (event.error === 'not-allowed') {
+          alert('マイクのアクセス許可が必要です。ブラウザの設定でマイクを許可してください。');
+        }
+      };
+
+      recognition.onend = () => {
+        stopRecording();
+      };
+    }
+
+    function toggleRecording() {
+      if (!recognition) {
+        initSpeechRecognition();
+        if (!recognition) return;
+      }
+
+      if (isRecording) {
+        recognition.stop();
+        stopRecording();
+      } else {
+        try {
+          recognition.start();
+        } catch (e) {
+          console.error(e);
+          stopRecording();
+        }
+      }
+    }
+
+    function stopRecording() {
+      isRecording = false;
+      micBtn.classList.remove('recording');
+      voiceStatus.textContent = 'タップして音声入力';
+      voiceSubtext.textContent = '話した内容が何時何分付きでメモされます';
+    }
+
+    // イベントリスナー設定
+    micBtn.addEventListener('click', toggleRecording);
+
+    manualAddBtn.addEventListener('click', () => {
+      const val = manualInput.value;
+      if (val.trim()) {
+        submitMemo(val);
+        manualInput.value = '';
+      }
+    });
+
+    manualInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        manualAddBtn.click();
+      }
+    });
+
+    prevDayBtn.addEventListener('click', () => {
+      currentDate.setDate(currentDate.getDate() - 1);
+      updateDateHeader();
+      loadMemos();
+    });
+
+    nextDayBtn.addEventListener('click', () => {
+      currentDate.setDate(currentDate.getDate() + 1);
+      updateDateHeader();
+      loadMemos();
+    });
+
+    refreshBtn.addEventListener('click', () => {
+      loadMemos();
+      showToast('更新しました');
+    });
+
+    // 初期化実行
+    updateDateHeader();
+    initSpeechRecognition();
+    loadMemos();
+  </script>
+</body>
+</html>
